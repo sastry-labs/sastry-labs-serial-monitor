@@ -6,6 +6,10 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 
 ![Sastry Labs Serial Monitor](screenshot.png)
 
+## Download
+
+**[Sastry_Labs_Serial_Monitor.exe](https://github.com/sastry-labs/sastry-labs-serial-monitor/raw/main/release/Sastry_Labs_Serial_Monitor.exe)** (version 1.0.0, about 130 KB)
+
 ## Features
 
 - **COM ports with names**: the list shows the device and its USB ID, and refreshes by itself when something is plugged in.
@@ -20,15 +24,53 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 - **DTR and RTS** can be turned off for boards that restart when the port opens.
 - Dark and light theme.
 
-## Use
+## How to use
 
-Run `Sastry_Labs_Serial_Monitor.exe`. It is about 130 KB and uses only what Windows already has: Windows 11, or Windows 10 with .NET Framework 4.8 (part of Windows 10 since version 1903). The settings and logs are kept next to it, so the folder can be moved or put on a USB stick. If that folder is write-protected, they go to `%APPDATA%\Sastry Labs Serial Monitor`.
+**Start:** put the `.exe` in any folder and double-click it. There is nothing to install.
 
+### Connect, send and read
+
+![The main window with numbers](docs/main_window.png)
+
+1. Select the **COM port**. A device you plug in later appears by itself; the round arrow looks again at once.
+2. Set the **baud rate**, and the **data bits, parity and stop bits** if your device needs something other than 8, None, 1.
+3. Click **Connect**.
+4. Type a **command**. The Up and Down keys bring back earlier ones. Tick **Hex** to send bytes, for example `01 03 00 0A`.
+5. Choose the **line ending** your device expects. If it does not answer, this is the first thing to try.
+6. Click **Send** or press Enter.
+7. Read the answer: `<-` was sent, `->` was received.
+8. Choose what you see. These can be changed at any time, also for lines that are already there:
+   - **Timestamp**, **Show sent**, **Show CR/LF** (hidden characters) and **Hex view** (every byte).
+   - **Autoscroll** jumps to the newest line. Untick it to read older ones in peace.
+   - **Reconnect** opens the port again after the device was unplugged or reset.
+   - **DTR** and **RTS**: untick them before you connect if your board restarts when the port opens.
+9. **Save log** saves what is there now. **Auto log to file** writes a new file for each connection to the **Log folder**.
+10. Show or hide the command sequence, switch between dark and light, and open **About**.
+
+To copy text, select it with the mouse and press Ctrl+C, or right-click.
+
+### Send a sequence of commands
+
+<img src="docs/sequence.png" alt="The command sequence with numbers" width="422">
+
+1. Type the commands and **tick** the ones to send.
+2. Set the **delay** after each line in milliseconds. **Send** next to it sends only that line.
+3. Keep **Auto send all** ticked to send the whole list, or untick it to go line by line.
+4. **Repeat** the list a number of times, or until you stop it.
+5. **Wait for** a reply such as `OK` before the next line. The sequence stops if the reply does not come in time, or if `ERROR` comes first.
+6. Click **Start**, or **Send next** when going line by line.
+7. **Save** the list to a file and **Load** it later. A plain text file with one command per line works too.
+
+The line ending and **Hex** at the top also apply to the sequence.
+
+### Good to know
+
+- It needs Windows 11, or Windows 10 with .NET Framework 4.8 (part of Windows 10 since version 1903).
 - Your USB adapter still needs its own driver (CH340, CP210x, FTDI and so on).
 - Windows may warn about an unknown publisher at the first start, because the file is not signed.
+- "The port is in use by another program": close the other serial monitor first. Only one program can use a port.
 - DTR and RTS are on by default, as in the Arduino IDE. Some USB boards send nothing without DTR.
-
-A sequence can also be loaded from a plain text file with one command per line.
+- Settings and logs are kept next to the `.exe`. If that folder is write-protected, they go to `%APPDATA%\Sastry Labs Serial Monitor`.
 
 ## Build
 
