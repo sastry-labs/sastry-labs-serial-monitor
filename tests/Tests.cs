@@ -621,6 +621,36 @@ namespace SastryLabs
             Same(n, Regex.Matches(log, "line \\d{6} abcdefghijklmnopqrstuvwxyz\r\n").Count);
         }
 
+        public static void Window_autoscroll()
+        {
+            Make();
+            Online();
+            var bar = (System.Windows.Controls.Primitives.ScrollBar)((FrameworkElement)window.Content).FindName("TextBar");
+            Action<int> more = n =>
+            {
+                long before = window.Received;
+                for (int i = 0; i < n; i++) modem.Feed("line\r\n");
+                Until(() => window.Received == before + 6 * n);
+            };
+            Action<int> wheel = d => window.View.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, d) { RoutedEvent = UIElement.MouseWheelEvent });
+            more(100);
+            True(bar.Maximum > 50 && bar.Value == bar.Maximum, "not at the end");
+            window.Height = 900;
+            Pause(50);
+            Same(bar.Maximum, bar.Value);
+            wheel(120);
+            Same(bar.Maximum - 3, bar.Value);       // scrolling back is possible ...
+            more(1);
+            Same(bar.Maximum, bar.Value);           // ... until the next line arrives
+            Click(window.AutoScroll);
+            wheel(120);
+            double at = bar.Value;
+            more(20);
+            Same(at, bar.Value);                    // without autoscroll the view stays
+            Click(window.AutoScroll);
+            Same(bar.Maximum, bar.Value);
+        }
+
         public static void Window_select_and_copy()
         {
             Make();
