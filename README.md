@@ -8,7 +8,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 
 ## Download
 
-**[Sastry_Labs_Serial_Monitor.exe](https://github.com/sastry-labs/sastry-labs-serial-monitor/raw/main/release/Sastry_Labs_Serial_Monitor.exe)** (version 1.0.0, about 130 KB)
+**[Sastry_Labs_Serial_Monitor.exe](https://github.com/sastry-labs/sastry-labs-serial-monitor/raw/main/release/Sastry_Labs_Serial_Monitor.exe)** (version 1.0.1, about 130 KB)
 
 ## Features
 
@@ -65,7 +65,7 @@ The line ending and **Hex** at the top also apply to the sequence.
 
 ### Good to know
 
-- It needs Windows 11, or Windows 10 with .NET Framework 4.8 (part of Windows 10 since version 1903).
+- It needs .NET Framework 4.8, which Windows 11 and Windows 10 (version 1903 or later) already have. If it is missing, the app says so and offers to open Microsoft's download page.
 - Your USB adapter still needs its own driver (CH340, CP210x, FTDI and so on).
 - Windows may warn about an unknown publisher at the first start, because the file is not signed.
 - "The port is in use by another program": close the other serial monitor first. Only one program can use a port.
@@ -90,6 +90,8 @@ This creates `bin\Sastry_Labs_Serial_Monitor.exe`. Nothing has to be installed: 
 | `src/Core.cs` | Lines, text, logs, sequences and settings |
 | `src/Theme.xaml` | Look of the controls |
 | `tests/Tests.cs` | Tests |
+
+The latest results are in [tests/RESULTS.md](tests/RESULTS.md).
 
 ## License
 

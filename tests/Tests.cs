@@ -621,6 +621,11 @@ namespace SastryLabs
             Same(n, Regex.Matches(log, "line \\d{6} abcdefghijklmnopqrstuvwxyz\r\n").Count);
         }
 
+        public static void Framework_is_found()
+        {
+            True(Program.Installed() >= Program.Needed, "release " + Program.Installed());
+        }
+
         public static void Window_autoscroll()
         {
             Make();

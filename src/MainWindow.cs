@@ -26,8 +26,49 @@ namespace SastryLabs
 
     static class Program
     {
+        public const int Needed = 528040;       // the release number of .NET Framework 4.8
+        const string Download = "https://dotnet.microsoft.com/download/dotnet-framework/net48";
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern int MessageBoxW(IntPtr owner, string text, string title, uint type);
+
+        /// <summary>The release number of the installed .NET Framework 4.x, or 0.</summary>
+        public static int Installed()
+        {
+            using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"))
+            {
+                object release = key == null ? null : key.GetValue("Release");
+                return release is int ? (int)release : 0;
+            }
+        }
+
+        // Main uses only what every .NET Framework 4 has, so that the message can appear on an old one too.
         [STAThread]
         static void Main()
+        {
+            if (Installed() < Needed)
+            {
+                int answer = MessageBoxW(IntPtr.Zero, "This app needs .NET Framework 4.8, a free part of Windows from Microsoft. It is not installed on this PC.\n\n"
+                    + "Open the Microsoft download page now?\n\n"
+                    + "Yes: open the page. Download the \"Runtime\", install it, then start this app again.\n"
+                    + "No: try to start the app anyway.", "Sastry Labs Serial Monitor", 0x10034);      // yes and no, warning sign, in front
+                if (answer == 6)
+                {
+                    try { Process.Start(Download); }
+                    catch (System.ComponentModel.Win32Exception) { MessageBoxW(IntPtr.Zero, "The page could not be opened. Its address is:\n\n" + Download, "Sastry Labs Serial Monitor", 0x10040); }
+                    return;
+                }
+            }
+            try { Run(); }
+            catch (Exception e)
+            {
+                MessageBoxW(IntPtr.Zero, "The app could not start or had to stop.\n\n" + e.GetBaseException().Message, "Sastry Labs Serial Monitor", 0x10010);
+                Environment.Exit(1);
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Run()
         {
             var app = new Application();
             var window = new MainWindow(Core.DataFolder(), () => new WindowsPort(), PortInfo.List);
