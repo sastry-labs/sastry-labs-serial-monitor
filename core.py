@@ -353,6 +353,25 @@ def clean_sequence(d):
     return out
 
 
+LICENSE_POINTS = [
+    ("Free to use", "Use it at home, at work and in commercial projects. There is nothing to pay, register or link to."),
+    ("Free to change and share", "You may copy, change, share and sell it, also as part of your own product."),
+    ("One condition", "Keep the copyright notice and the license text below with every copy or substantial part of it."),
+    ("No warranty", "The software is provided \"as is\". Sastry Labs is not liable for any damage or loss of data from its use."),
+    ("Other software inside", "It is built with Python, Tcl/Tk, pySerial, CustomTkinter, darkdetect, packaging, PyInstaller and the "
+                              "Roboto font, which have their own licenses."),
+]
+
+
+def license_text():
+    return resource("LICENSE").read_text("utf-8")
+
+
+def resource(name):
+    """A file that is packed into the .exe."""
+    return Path(getattr(sys, "_MEIPASS", app_folder())) / name
+
+
 def app_folder():
     return Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
@@ -372,12 +391,13 @@ def data_folder():
 
 
 def load_settings(path):
-    """Only the theme, the log folder and the sequence are remembered. Never the port or its settings."""
-    out = {"theme": "dark", "log_folder": "", "sequence": None}
+    """What is remembered between starts. Never the port or its settings."""
+    out = {"theme": "dark", "hide_license": False, "log_folder": "", "sequence": None}
     try:
         d = json.loads(Path(path).read_text("utf-8"))
         if d.get("theme") in ("dark", "light"):
             out["theme"] = d["theme"]
+        out["hide_license"] = d.get("hide_license") is True
         if isinstance(d.get("log_folder"), str):
             out["log_folder"] = d["log_folder"]
         out["sequence"] = clean_sequence(d["sequence"])

@@ -9,7 +9,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 ## Features
 
 - **COM ports with names**: the list shows the device and its USB ID, and refreshes by itself when something is plugged in.
-- **Clean start**: no port selected, 9600 baud, 8N1, every time. Only the theme, the log folder and the command sequence are remembered.
+- **Clean start**: no port selected, 9600 baud, 8N1, every time. Only the theme, the log folder, the command sequence and your choice to hide the license window are remembered.
 - **Any baud rate**: pick 9600 to 921600, or type your own.
 - **Send line** with None, LF, CR or CR+LF. Up and Down bring back earlier commands. Tick **Hex** to send raw bytes such as `01 03 00 0A`; no line ending is added to them.
 - **Timestamps** in the form `DD-MM-YYYY, HH:MM:SS.ss`, with `->` for received and `<-` for sent lines.
@@ -60,4 +60,6 @@ The tests use a pretend modem, so no hardware is needed:
 
 ## License
 
-[MIT](LICENSE). Built with [pySerial](https://github.com/pyserial/pyserial), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [darkdetect](https://github.com/albertosottile/darkdetect) and [PyInstaller](https://pyinstaller.org), which have their own licenses.
+[MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **License** button opens it later.
+
+Built with [pySerial](https://github.com/pyserial/pyserial), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [darkdetect](https://github.com/albertosottile/darkdetect) and [PyInstaller](https://pyinstaller.org), which have their own licenses.

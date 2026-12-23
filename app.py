@@ -116,6 +116,51 @@ class Row:
             self.command.configure(border_color=BLUE if on else BORDER)
 
 
+class License(ctk.CTkToplevel):
+    """The license, shown at the start until "Don't show again" is ticked."""
+
+    def __init__(self, app):
+        super().__init__(app, fg_color=WINDOW)
+        self.app = app
+        self.title("License information")
+        k = self._get_window_scaling()
+        w, h = 620, 480
+        x = app.winfo_rootx() + (app.winfo_width() - round(w * k)) // 2
+        y = app.winfo_rooty() + (app.winfo_height() - round(h * k)) // 2
+        self.geometry(f"{w}x{h}+{max(x, 0)}+{max(y, 0)}")
+        self.minsize(420, 260)
+        self.transient(app)
+        self.after(250, lambda: self.iconbitmap(str(core.resource("icon.ico"))))    # CustomTkinter sets its own after 200 ms
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        box = ctk.CTkTextbox(self, fg_color=FIELD, border_color=BORDER, border_width=1, corner_radius=6, text_color=TEXT,
+                             wrap="word", font=ctk.CTkFont(size=13))
+        box.grid(row=0, column=0, columnspan=2, sticky="nsew", padx=12, pady=(12, 8))
+        self.text = t = box._textbox
+        size = round(13 * k)
+        t.tag_configure("title", font=("Roboto", -round(16 * k), "bold"), spacing3=size // 2)
+        t.tag_configure("head", font=("Roboto", -size, "bold"), spacing1=size // 2)
+        t.tag_configure("body", lmargin1=round(20 * k), lmargin2=round(20 * k))
+        t.insert("end", f"{NAME} {VERSION}\n", "title")
+        for i, (head, body) in enumerate(core.LICENSE_POINTS, 1):
+            t.insert("end", f"{i})  {head}\n", "head", body + "\n", "body")
+        t.insert("end", "\nLicense text\n", "head", core.license_text().strip(), "body")
+        t.configure(state="disabled")
+
+        self.hide = check(self, "Don't show again", app.settings["hide_license"])
+        self.hide.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 12))
+        button(self, "Close", self.close, main=True, width=90).grid(row=1, column=1, padx=12, pady=(0, 12))
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.bind("<Escape>", lambda e: self.close())
+        self.after(50, self.focus_set)
+
+    def close(self):
+        self.app.settings["hide_license"] = bool(self.hide.get())
+        self.app.save_settings()
+        self.destroy()
+
+
 class App(ctk.CTk):
     def __init__(self, folder=None, factory=serial.Serial, ports=core.ports):
         self.folder = Path(folder) if folder else core.data_folder()
@@ -135,9 +180,7 @@ class App(ctk.CTk):
         self.scan_now, self.stopping = threading.Event(), False
 
         self.title(NAME)
-        icon = Path(getattr(sys, "_MEIPASS", core.app_folder())) / "icon.ico"
-        if icon.exists():
-            self.iconbitmap(str(icon))
+        self.iconbitmap(str(core.resource("icon.ico")))
         self.geometry("1100x700")
         self.minsize(760, 460)
         self.mono = ctk.CTkFont("Consolas", 14)
@@ -153,6 +196,9 @@ class App(ctk.CTk):
         self.show_state()
         threading.Thread(target=self.scan_loop, daemon=True).start()
         self.tick()
+        self.license = None
+        if not self.settings["hide_license"]:
+            self.after(300, self.show_license)
 
     def report_callback_exception(self, kind, value, trace):
         self.status(f"Internal error: {kind.__name__}: {value}", BAD)
@@ -170,9 +216,10 @@ class App(ctk.CTk):
         ctk.CTkLabel(head, text=NAME, text_color=TEXT, font=ctk.CTkFont(size=16, weight="bold"), anchor="w").grid(
             row=0, column=0, sticky="w")
         self.side_button = button(head, "Hide sequence", self.toggle_side, width=112)
-        self.side_button.grid(row=0, column=1, padx=8)
+        button(head, "License", self.show_license, width=70).grid(row=0, column=1)
+        self.side_button.grid(row=0, column=2, padx=8)
         self.theme_button = button(head, "", self.toggle_theme, width=96)
-        self.theme_button.grid(row=0, column=2)
+        self.theme_button.grid(row=0, column=3)
 
         top = ctk.CTkFrame(self, fg_color="transparent")
         top.grid(row=1, column=0, sticky="ew", padx=12, pady=8)
@@ -345,6 +392,18 @@ class App(ctk.CTk):
         else:
             self.pane.add(self.side, minsize=round(290 * self._get_window_scaling()), width=self.side_width, stretch="never")
             self.side_button.configure(text="Hide sequence")
+
+    def show_license(self):
+        if self.license and self.license.winfo_exists():
+            self.license.lift()
+        else:
+            self.license = License(self)
+
+    def save_settings(self):
+        try:
+            core.save_json(self.folder / SETTINGS, self.settings)
+        except OSError:
+            pass                            # a write-protected folder must not get in the way
 
     def status(self, text, colour=MUTED):
         self.status_label.configure(text=text, text_color=colour)
@@ -868,10 +927,7 @@ class App(ctk.CTk):
         self.stopping = True
         self.stop_sequence("")
         self.settings["sequence"] = self.get_sequence()
-        try:
-            core.save_json(self.folder / SETTINGS, self.settings)
-        except OSError:
-            pass                            # a write-protected folder must not keep the window open
+        self.save_settings()
         if self.link:
             self.link.close()
             self.link.join(1)

@@ -24,7 +24,9 @@ class Window(unittest.TestCase):
         self.errors = []
         self.app = self.make()
 
-    def make(self):
+    def make(self, license=False):
+        if not license and not (self.dir / SETTINGS).exists():
+            core.save_json(self.dir / SETTINGS, {"hide_license": True})
         app = App(self.dir, self.fake, lambda: list(self.ports))
         app.report_callback_exception = lambda *e: self.errors.append(e)
         self.until(lambda: app.known is not None, app)
@@ -292,14 +294,42 @@ class Window(unittest.TestCase):
         self.app = self.make()
         self.assertEqual([(r.command.get(), r.delay.get()) for r in self.app.rows], [("AT", "250"), ("ATI", "250")])
 
+    # ---- license
+    def test_license(self):
+        self.app.quit_app()
+        (self.dir / SETTINGS).unlink()
+        a = self.app = self.make(license=True)
+        self.until(lambda: a.license)
+        self.pause(0.5)
+        text = a.license.text.get("1.0", "end")
+        for part in (core.VERSION, "Free to use", "Copyright (c) 2026 Sastry Labs", 'WITHOUT WARRANTY OF ANY KIND'):
+            self.assertIn(part, text)
+        self.shoot("license_dark", a.license)
+        a.license.close()                   # not ticked: comes back
+        a.quit_app()
+        a = self.app = self.make()
+        self.until(lambda: a.license)
+        a.license.hide.toggle()
+        a.license.close()
+        a.quit_app()
+        a = self.app = self.make()
+        self.pause(0.6)
+        self.assertIsNone(a.license)
+        a.show_license()                    # the button still opens it
+        self.assertTrue(a.license.hide.get())
+        first = a.license
+        a.show_license()
+        self.assertIs(a.license, first)
+
     # ---- sizes
-    def shoot(self, name):
+    def shoot(self, name, window=None):
         if os.environ.get("SHOTS"):
             from PIL import ImageGrab
             import ctypes
-            self.app.lift()
+            window = window or self.app
+            window.lift()
             self.pause(0.4)
-            hwnd = ctypes.windll.user32.GetParent(self.app.winfo_id())
+            hwnd = ctypes.windll.user32.GetParent(window.winfo_id())
             ImageGrab.grab(window=hwnd).save(Path(os.environ["SHOTS"]) / f"{name}.png")
 
     def outside(self):
