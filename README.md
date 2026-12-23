@@ -22,7 +22,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 
 ## Use
 
-Run `Sastry_Labs_Serial_Monitor.exe` on 64-bit Windows 10 or 11. The settings and logs are kept next to it, so the folder can be moved or put on a USB stick. If that folder is write-protected, they go to `%APPDATA%\Sastry Labs Serial Monitor`.
+Run `Sastry_Labs_Serial_Monitor.exe`. It is about 130 KB and uses only what Windows already has: Windows 11, or Windows 10 with .NET Framework 4.8 (part of Windows 10 since version 1903). The settings and logs are kept next to it, so the folder can be moved or put on a USB stick. If that folder is write-protected, they go to `%APPDATA%\Sastry Labs Serial Monitor`.
 
 - Your USB adapter still needs its own driver (CH340, CP210x, FTDI and so on).
 - Windows may warn about an unknown publisher at the first start, because the file is not signed.
@@ -32,34 +32,23 @@ A sequence can also be loaded from a plain text file with one command per line.
 
 ## Build
 
-Needs Python 3 for Windows.
-
 ```
 build.bat
 ```
 
-This creates `dist\Sastry_Labs_Serial_Monitor.exe`. To run from source instead:
+This creates `bin\Sastry_Labs_Serial_Monitor.exe`. Nothing has to be installed: it uses the C# compiler that is part of Windows. That compiler knows C# 5, so the code uses no newer language features.
 
-```
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python app.py
-```
-
-The tests use a pretend modem, so no hardware is needed:
-
-```
-.venv\Scripts\python -m unittest
-```
+`build.bat test` also builds and runs the tests. They use a pretend modem, so no hardware is needed.
 
 | File | What it does |
 | --- | --- |
-| `app.py` | The window |
-| `core.py` | Serial port, lines, text, logs and settings |
-| `test_core.py`, `test_app.py` | Tests |
+| `src/MainWindow.cs`, `src/MainWindow.xaml` | The window |
+| `src/TextView.cs` | The big text area; draws only the visible rows |
+| `src/Serial.cs` | COM port and port list |
+| `src/Core.cs` | Lines, text, logs, sequences and settings |
+| `src/Theme.xaml` | Look of the controls |
+| `tests/Tests.cs` | Tests |
 
 ## License
 
-[MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **License** button opens it later.
-
-Built with [pySerial](https://github.com/pyserial/pyserial), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [darkdetect](https://github.com/albertosottile/darkdetect) and [PyInstaller](https://pyinstaller.org). The license texts of everything inside the `.exe` are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) and in the license window.
+[MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **License** button opens it later. No other software is included.

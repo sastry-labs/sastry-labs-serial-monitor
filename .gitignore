@@ -1,7 +1,9 @@
-.venv/
-__pycache__/
+bin/
 build/
-dist/
-*.spec
 logs/
 Sastry_Labs_Serial_Monitor_settings.json*
+# of the earlier Python version
+.venv/
+dist/
+*.spec
+__pycache__/
