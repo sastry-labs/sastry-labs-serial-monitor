@@ -230,7 +230,7 @@ namespace SastryLabs
         double sideWidth = 320;
 
 #pragma warning disable 649              // filled by FindControls: each has the name of a control in MainWindow.xaml
-        internal ComboBox PortBox, BaudBox, FormatBox, EndingBox;
+        internal ComboBox PortBox, BaudBox, DataBox, ParityBox, StopBitsBox, EndingBox;
         internal Button ConnectButton, RefreshButton, SendButton, StartButton, NextButton, SideButton, ThemeButton;
         internal CheckBox AutoRefresh, SendHex, ShowTime, ShowSent, ShowCrLf, ShowHex, AutoScroll, Reconnect, Dtr, Rts, AutoLogBox, AutoSend, RepeatOn, WaitOn;
         internal TextBox CommandBox, RepeatBox, WaitBox, TimeoutBox, StopBox;
@@ -252,7 +252,7 @@ namespace SastryLabs
             Settings = Settings.Load(folder);
             LogFolderPath = Settings.LogFolder != "" ? Settings.LogFolder : Path.Combine(folder, "logs");
             Look.Prepare(this, Core.Name);
-            Width = 1100; Height = 700; MinWidth = 776; MinHeight = 500;
+            Width = 1100; Height = 700; MinWidth = 800; MinHeight = 500;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Content = XamlReader.Parse(Core.Resource("MainWindow.xaml"));
             FindControls();
@@ -278,10 +278,12 @@ namespace SastryLabs
             sideColumn = Get<ColumnDefinition>("SideColumn");
             splitter = Get<GridSplitter>("Splitter");
             foreach (string b in Core.Bauds) BaudBox.Items.Add(b);
-            foreach (string f in Core.Formats) FormatBox.Items.Add(f);
+            foreach (string s in new[] { "8", "7" }) DataBox.Items.Add(s);
+            foreach (string s in new[] { "None", "Even", "Odd" }) ParityBox.Items.Add(s);
+            foreach (string s in new[] { "1", "2" }) StopBitsBox.Items.Add(s);
             foreach (string e in Core.Endings) EndingBox.Items.Add(e);
             BaudBox.Text = "9600";
-            FormatBox.SelectedItem = "8N1";
+            DataBox.SelectedIndex = ParityBox.SelectedIndex = StopBitsBox.SelectedIndex = 0;
             EndingBox.SelectedItem = "CR+LF";
             RepeatBox.Text = "1"; WaitBox.Text = "OK"; TimeoutBox.Text = "5000"; StopBox.Text = "ERROR";
             View = new TextView(Get<ScrollBar>("TextBar"));
@@ -298,7 +300,7 @@ namespace SastryLabs
             BaudBox.DropDownClosed += (s, e) => LineChanged();
             BaudBox.LostKeyboardFocus += (s, e) => LineChanged();
             BaudBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) LineChanged(); };
-            FormatBox.SelectionChanged += (s, e) => LineChanged();
+            foreach (ComboBox c in new[] { DataBox, ParityBox, StopBitsBox }) c.SelectionChanged += (s, e) => LineChanged();
             ConnectButton.Click += (s, e) => ConnectClick();
             Reconnect.Click += (s, e) => { if (Link != null) Link.Reconnect = On(Reconnect); };
             Dtr.Click += (s, e) => PinsChanged();
@@ -454,11 +456,15 @@ namespace SastryLabs
         }
 
         // ---- connection
+
+        /// <summary>Data bits, parity and stop bits in the usual short form, such as 8N1.</summary>
+        public string Format { get { return (string)DataBox.SelectedItem + ((string)ParityBox.SelectedItem)[0] + StopBitsBox.SelectedItem; } }
+
         Tuple<int, string> LineSettings()
         {
             int baud;
             if (int.TryParse(BaudBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out baud) && baud >= 50 && baud <= 20000000)
-                return Tuple.Create(baud, (string)FormatBox.SelectedItem);
+                return Tuple.Create(baud, Format);
             Status("The baud rate must be a number, for example 9600", "Bad");
             return null;
         }

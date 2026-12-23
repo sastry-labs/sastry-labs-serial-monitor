@@ -88,7 +88,6 @@ namespace SastryLabs
         public const string Website = "https://sastry-labs.github.io/";
         public const string Source = "https://github.com/sastry-labs/sastry-labs-serial-monitor";
         public static readonly string[] Bauds = { "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600" };
-        public static readonly string[] Formats = { "8N1", "8E1", "8O1", "8N2", "7E1", "7O1" };
         public static readonly string[] Endings = { "None", "LF", "CR", "CR+LF" };
         static readonly string[] EndingText = { "", "\n", "\r", "\r\n" };
 

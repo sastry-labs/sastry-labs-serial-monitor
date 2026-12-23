@@ -4,18 +4,22 @@
   <Grid Margin="0,0,0,8">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+      <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
     </Grid.ColumnDefinitions>
     <TextBlock Style="{DynamicResource Caption}" Text="COM port"/>
     <TextBlock Style="{DynamicResource Caption}" Grid.Column="3" Text="Baud rate"/>
-    <TextBlock Style="{DynamicResource Caption}" Grid.Column="4" Text="Data / parity / stop"/>
+    <TextBlock Style="{DynamicResource Caption}" Grid.Column="4" Text="Data bits"/>
+    <TextBlock Style="{DynamicResource Caption}" Grid.Column="5" Text="Parity"/>
+    <TextBlock Style="{DynamicResource Caption}" Grid.Column="6" Text="Stop bits"/>
     <ComboBox x:Name="PortBox" Grid.Row="1" Tag="Select a COM port" AutomationProperties.Name="COM port"/>
-    <Button x:Name="RefreshButton" Grid.Row="1" Grid.Column="1" Margin="8,0" Content="Refresh"/>
+    <Button x:Name="RefreshButton" Grid.Row="1" Grid.Column="1" Margin="4,0" Style="{DynamicResource Icon}" Content="&#xE72C;" ToolTip="Refresh the COM port list" AutomationProperties.Name="Refresh"/>
     <CheckBox x:Name="AutoRefresh" Grid.Row="1" Grid.Column="2" Margin="0,0,12,0" Content="Auto" IsChecked="True"/>
     <ComboBox x:Name="BaudBox" Grid.Row="1" Grid.Column="3" Width="92" Margin="0,0,8,0" HorizontalAlignment="Left" IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="Baud rate"/>
-    <ComboBox x:Name="FormatBox" Grid.Row="1" Grid.Column="4" Width="72" Margin="0,0,12,0" HorizontalAlignment="Left" AutomationProperties.Name="Data, parity and stop bits"/>
-    <Button x:Name="ConnectButton" Grid.Row="1" Grid.Column="5" Width="104" Padding="0" Style="{DynamicResource Main}" Content="Connect"/>
-    <StackPanel Grid.Row="1" Grid.Column="6" Orientation="Horizontal" Margin="6,0,0,0">
+    <ComboBox x:Name="DataBox" Grid.Row="1" Grid.Column="4" Width="50" Margin="0,0,8,0" HorizontalAlignment="Left" AutomationProperties.Name="Data bits"/>
+    <ComboBox x:Name="ParityBox" Grid.Row="1" Grid.Column="5" Width="68" Margin="0,0,8,0" HorizontalAlignment="Left" AutomationProperties.Name="Parity"/>
+    <ComboBox x:Name="StopBitsBox" Grid.Row="1" Grid.Column="6" Width="50" Margin="0,0,12,0" HorizontalAlignment="Left" AutomationProperties.Name="Stop bits"/>
+    <Button x:Name="ConnectButton" Grid.Row="1" Grid.Column="7" Width="104" Padding="0" Style="{DynamicResource Main}" Content="Connect"/>
+    <StackPanel Grid.Row="1" Grid.Column="8" Orientation="Horizontal" Margin="6,0,0,0">
       <Button x:Name="SideButton" Style="{DynamicResource Icon}" Content="&#xE90D;"/>
       <Button x:Name="ThemeButton" Style="{DynamicResource Icon}"/>
       <Button x:Name="AboutButton" Style="{DynamicResource Icon}" Content="&#xE946;" ToolTip="About" AutomationProperties.Name="About"/>

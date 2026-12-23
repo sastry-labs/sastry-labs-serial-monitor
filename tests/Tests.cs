@@ -426,7 +426,7 @@ namespace SastryLabs
         public static void Window_starts_clean()
         {
             Make();
-            Action clean = () => Same("-1 9600 8N1 CR+LF Off True False", window.PortBox.SelectedIndex + " " + window.BaudBox.Text + " " + window.FormatBox.SelectedItem + " " +
+            Action clean = () => Same("-1 9600 8N1 CR+LF Off True False", window.PortBox.SelectedIndex + " " + window.BaudBox.Text + " " + window.Format + " " +
                 window.EndingBox.SelectedItem + " " + window.State + " " + window.StartButton.IsEnabled + " " + window.NextButton.IsEnabled);
             clean();
             Click(window.ConnectButton);
@@ -435,6 +435,10 @@ namespace SastryLabs
             window.BaudBox.Text = "115200";
             window.LineChanged();
             Until(() => modem.Settings == "115200 8N1");
+            window.ParityBox.SelectedItem = "Even";
+            Until(() => modem.Settings == "115200 8E1");
+            window.DataBox.SelectedItem = "7"; window.ParityBox.SelectedItem = "Odd"; window.StopBitsBox.SelectedItem = "2";
+            Until(() => modem.Settings == "115200 7O2");
             window.Close();
             string saved = File.ReadAllText(Path.Combine(folder, Settings.File));
             True(!saved.Contains("COM7") && !saved.Contains("115200"), saved);
@@ -810,7 +814,7 @@ namespace SastryLabs
             Fill("1000", "AT", "AT+CSQ", "AT+CREG?", "AT+CGATT=1", "AT+CIFSR");
             foreach (string c in new[] { "ATI", "AT+CSQ", "AT" }) { Type(c); Pause(60); }
             var got = new List<Size>();
-            foreach (var size in new[] { new Size(1100, 700), new Size(776, 500), new Size(900, 600), new Size(1700, 950), new Size(2560, 1400), new Size(776, 1000), new Size(1600, 500) })
+            foreach (var size in new[] { new Size(1100, 700), new Size(800, 500), new Size(900, 600), new Size(1700, 950), new Size(2560, 1400), new Size(800, 1000), new Size(1600, 500) })
             {
                 window.Width = size.Width; window.Height = size.Height;
                 Pause(80);
@@ -834,7 +838,7 @@ namespace SastryLabs
             window.Body.ColumnDefinitions[2].Width = new GridLength(600);       // divider dragged, then the window shrinks
             Pause(50);
             True(window.Side.ActualWidth > 500);
-            window.Width = 776;
+            window.Width = 800;
             Pause(50);
             CheckLayout("dragged, small");
         }

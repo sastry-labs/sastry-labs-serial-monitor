@@ -10,7 +10,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 
 - **COM ports with names**: the list shows the device and its USB ID, and refreshes by itself when something is plugged in.
 - **Clean start**: no port selected, 9600 baud, 8N1, every time. Only the theme, the log folder, the command sequence and your choice to hide the license window are remembered.
-- **Any baud rate**: pick 9600 to 921600, or type your own.
+- **Any baud rate**: pick 9600 to 921600, or type your own. Data bits, parity and stop bits have their own lists.
 - **Send line** with None, LF, CR or CR+LF. Up and Down bring back earlier commands. Tick **Hex** to send raw bytes such as `01 03 00 0A`; no line ending is added to them.
 - **Timestamps** in the form `DD-MM-YYYY, HH:MM:SS.ss`, with `->` for received and `<-` for sent lines.
 - **Show CR/LF** makes hidden characters visible, and **Hex view** shows every byte.
