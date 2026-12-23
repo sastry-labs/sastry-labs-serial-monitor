@@ -51,4 +51,4 @@ This creates `bin\Sastry_Labs_Serial_Monitor.exe`. Nothing has to be installed: 
 
 ## License
 
-[MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **License** button opens it later. No other software is included.
+[MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **About** button (**i**) opens it later. No other software is included.

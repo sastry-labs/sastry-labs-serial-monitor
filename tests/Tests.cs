@@ -732,28 +732,28 @@ namespace SastryLabs
             Same("AT 250, ATI 250", string.Join(", ", window.Rows.ConvertAll(r => r.Command.Text + " " + r.Delay.Text)));
         }
 
-        public static void License_window()
+        public static void About_window()
         {
             Make(true);
-            Until(() => window.License != null);
-            string text = new System.Windows.Documents.TextRange(window.License.Body.ContentStart, window.License.Body.ContentEnd).Text;
-            foreach (string part in new[] { Core.Version, "Free to use", "Copyright (c) 2026 Sastry Labs", "WITHOUT WARRANTY OF ANY KIND" }) True(text.Contains(part), part);
-            Shoot(window.License, "license_dark");
-            window.License.Close();                 // not ticked: comes back
+            Until(() => window.About != null);
+            string text = new System.Windows.Documents.TextRange(window.About.Body.ContentStart, window.About.Body.ContentEnd).Text;
+            foreach (string part in new[] { Core.Version, "Free to use", "sastry-labs.github.io", "Copyright (c) 2026 Sastry Labs", "WITHOUT WARRANTY OF ANY KIND" }) True(text.Contains(part), part);
+            Shoot(window.About, "about_dark");
+            window.About.Close();                 // not ticked: comes back
             window.Close();
             Make(true);
-            Until(() => window.License != null);
-            window.License.Hide0.IsChecked = true;
-            window.License.Close();
+            Until(() => window.About != null);
+            window.About.Hide0.IsChecked = true;
+            window.About.Close();
             window.Close();
             Make(true);
             Pause(300);
-            True(window.License == null, "shown again");
-            window.ShowLicense();                   // the button still opens it
-            LicenseWindow first = window.License;
+            True(window.About == null, "shown again");
+            window.ShowAbout();                   // the button still opens it
+            AboutWindow first = window.About;
             Same(true, first.Hide0.IsChecked);
-            window.ShowLicense();
-            Same(first, window.License);
+            window.ShowAbout();
+            Same(first, window.About);
         }
 
         // ---- sizes

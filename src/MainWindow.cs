@@ -81,15 +81,15 @@ namespace SastryLabs
         static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
     }
 
-    /// <summary>The license, shown at the start until "Don't show again" is ticked.</summary>
-    class LicenseWindow : Window
+    /// <summary>Name, links and license, shown at the start until "Don't show again" is ticked.</summary>
+    class AboutWindow : Window
     {
         public readonly CheckBox Hide0 = new CheckBox { Content = "Don't show again" };
         public readonly TextBlock Body = new TextBlock { TextWrapping = TextWrapping.Wrap };
 
-        public LicenseWindow(MainWindow main, bool dark)
+        public AboutWindow(MainWindow main, bool dark)
         {
-            Look.Prepare(this, "License information");
+            Look.Prepare(this, "About " + Core.Name);
             Look.Apply(this, dark);
             SourceInitialized += (s, e) => Look.Apply(this, dark);
             Width = 620; Height = 480; MinWidth = 420; MinHeight = 260;
@@ -98,6 +98,11 @@ namespace SastryLabs
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
             Body.Inlines.Add(new System.Windows.Documents.Run(Core.Name + " " + Core.Version + "\n") { FontSize = 16, FontWeight = FontWeights.SemiBold });
+            Body.Inlines.Add(new System.Windows.Documents.Run("By Sastry Labs:  "));
+            AddLink(Core.Website);
+            Body.Inlines.Add(new System.Windows.Documents.Run("\nSource code and new versions:  "));
+            AddLink(Core.Source);
+            Body.Inlines.Add(new System.Windows.Documents.Run("\n"));
             for (int i = 0; i < Core.LicensePoints.Length; i++)
             {
                 Body.Inlines.Add(new System.Windows.Documents.Run("\n" + (i + 1) + ")  " + Core.LicensePoints[i][0] + "\n") { FontWeight = FontWeights.SemiBold });
@@ -129,6 +134,18 @@ namespace SastryLabs
                 main.Settings.HideLicense = Hide0.IsChecked == true;
                 main.Settings.Save(main.Folder);
             };
+        }
+
+        void AddLink(string address)
+        {
+            var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(address.Replace("https://", "").TrimEnd('/'))) { ToolTip = address };
+            link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Tx");
+            link.Click += (s, e) =>
+            {
+                try { Process.Start(address); }
+                catch (System.ComponentModel.Win32Exception) { Clipboard.SetText(address); }       // no browser: at least it can be pasted
+            };
+            Body.Inlines.Add(link);
         }
     }
 
@@ -187,7 +204,7 @@ namespace SastryLabs
         public State State;
         public Link Link;
         public TextView View;
-        public LicenseWindow License;
+        public AboutWindow About;
         public long Sent, Received;
         public readonly List<Row> Rows = new List<Row>();
         public string LogFolderPath;
@@ -250,7 +267,7 @@ namespace SastryLabs
             timer.Interval = TimeSpan.FromMilliseconds(15);
             timer.Tick += (s, e) => Tick();
             timer.Start();
-            ContentRendered += (s, e) => { if (!Settings.HideLicense) ShowLicense(); };
+            ContentRendered += (s, e) => { if (!Settings.HideLicense) ShowAbout(); };
             Closing += (s, e) => Quit();
         }
 
@@ -292,7 +309,7 @@ namespace SastryLabs
             AutoScroll.Click += (s, e) => View.Stick = On(AutoScroll);
             ThemeButton.Click += (s, e) => { Settings.Theme = Settings.Theme == "dark" ? "light" : "dark"; Colour(); };
             SideButton.Click += (s, e) => ToggleSide();
-            Get<Button>("LicenseButton").Click += (s, e) => ShowLicense();
+            Get<Button>("AboutButton").Click += (s, e) => ShowAbout();
             Body.SizeChanged += (s, e) => FitSide();
             var menu = new ContextMenu();
             menu.Items.Add(new MenuItem { Header = "Copy", Command = ApplicationCommands.Copy, CommandTarget = View });
@@ -301,6 +318,7 @@ namespace SastryLabs
             clear.Click += (s, e) => Clear();
             menu.Items.Add(clear);
             View.ContextMenu = menu;
+            Hint(SideButton, "Hide command sequence");
             // logs
             Get<Button>("SaveLog").Click += (s, e) => SaveLog();
             Get<Button>("ClearButton").Click += (s, e) => Clear();
@@ -332,11 +350,18 @@ namespace SastryLabs
         {
             bool dark = Settings.Theme == "dark";
             Look.Apply(this, dark);
-            if (License != null) Look.Apply(License, dark);
+            if (About != null) Look.Apply(About, dark);
             View.Colours((Brush)Resources["Field"], (Brush)Resources["Selection"], new Dictionary<SastryLabs.Tag, Brush> {
                 { SastryLabs.Tag.Time, (Brush)Resources["Muted"] }, { SastryLabs.Tag.Info, (Brush)Resources["Muted"] }, { SastryLabs.Tag.Tx, (Brush)Resources["Tx"] },
                 { SastryLabs.Tag.Rx, (Brush)Resources["Text"] }, { SastryLabs.Tag.Special, (Brush)Resources["Warn"] } });
-            ThemeButton.Content = dark ? "Light theme" : "Dark theme";
+            ThemeButton.Content = dark ? "\uE706" : "\uE708";     // sun, moon
+            Hint(ThemeButton, dark ? "Light theme" : "Dark theme");
+        }
+
+        static void Hint(Button b, string text)
+        {
+            b.ToolTip = text;
+            AutomationProperties.SetName(b, text);
         }
 
         public void ToggleSide()
@@ -346,7 +371,7 @@ namespace SastryLabs
             Side.Visibility = splitter.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
             Body.ColumnDefinitions[1].Width = new GridLength(hide ? 0 : 8);
             sideColumn.Width = new GridLength(hide ? 0 : sideWidth);
-            SideButton.Content = hide ? "Show sequence" : "Hide sequence";
+            Hint(SideButton, hide ? "Show command sequence" : "Hide command sequence");
             FitSide();
         }
 
@@ -366,15 +391,15 @@ namespace SastryLabs
             StatusText.SetResourceReference(TextBlock.ForegroundProperty, colour);
         }
 
-        public void ShowLicense()
+        public void ShowAbout()
         {
-            if (License == null)
+            if (About == null)
             {
-                License = new LicenseWindow(this, Settings.Theme == "dark");
-                License.Closed += (s, e) => License = null;
-                License.Show();
+                About = new AboutWindow(this, Settings.Theme == "dark");
+                About.Closed += (s, e) => About = null;
+                About.Show();
             }
-            else License.Activate();
+            else About.Activate();
         }
 
         // ---- the port list
@@ -967,7 +992,7 @@ namespace SastryLabs
             assembler.Flush(done);
             Log(done);
             CloseLog();
-            if (License != null) License.Close();
+            if (About != null) About.Close();
         }
     }
 
