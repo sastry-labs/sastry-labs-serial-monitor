@@ -62,10 +62,11 @@ Speed in the flood test: 4403 kB/s received, 224 MB of memory. Changing the view
 | .NET Framework 4.8 missing (simulated): **Yes** opens the page, **No** starts the app | 1.0.1 | Pass |
 | Start fails (simulated): a message shows the cause | 1.0.1 | Pass |
 | Real USB serial board, 115200 8N1: connect, receive, send, command sequence, board reset | 1.0.0 | Pass |
+| Real USB serial board: cable unplugged while connected, **Reconnect** off | 1.0.0 | Pass |
 
 ## Not tested yet
 
-- Unplugging the USB cable of a real board while connected, with and without **Reconnect**
+- Reconnecting by itself after a real board is plugged in again, with **Reconnect** on
 - Even or odd parity, 7 data bits and 2 stop bits with a real device
 - A PC that really has no .NET Framework 4.8
 - Windows 10
