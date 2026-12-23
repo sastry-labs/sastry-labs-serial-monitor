@@ -151,7 +151,7 @@ namespace SastryLabs
         static extern bool ClearCommError(SafeFileHandle h, out uint errors, IntPtr status);
     }
 
-    enum Kind { Open, Failed, Lost, Closed, Rx, Tx, Note, Unsent, Ports, ScanFailed }
+    enum Kind { Open, Failed, Lost, Closed, Rx, Tx, Note, Unsent, Ports, ScanFailed, Progress, Transferred }
 
     class Event
     {
@@ -162,6 +162,7 @@ namespace SastryLabs
         public bool Flag;           // Open: this is a reconnection. Tx: was typed as hex. Ports: asked by the user
         public string Text;
         public List<PortInfo> Ports;
+        public Transfer Transfer;   // Transferred: Flag says if it worked, Text why not
     }
 
     /// <summary>One thread that owns the COM port. Everything it does arrives in the queue "events".</summary>
@@ -195,6 +196,28 @@ namespace SastryLabs
         public bool Wait(int ms) { return thread.Join(ms); }
 
         public void Write(byte[] data, bool hex) { jobs.Enqueue(p => Send(p, data, hex)); }
+
+        /// <summary>First is a command that makes the device ready, or null.</summary>
+        public void Start(Transfer t, byte[] first, bool hex)
+        {
+            jobs.Enqueue(p =>
+            {
+                if (first != null) Send(p, first, hex);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                string problem = "";
+                try
+                {
+                    t.Run(p, () => Closing, d => Emit(new Event { Kind = Kind.Rx, Data = d }), () =>
+                    {
+                        if (clock.ElapsedMilliseconds < 50) return;
+                        clock.Restart();
+                        Emit(new Event { Kind = Kind.Progress, Transfer = t });
+                    });
+                }
+                catch (TransferError e) { problem = e.Message; }
+                Emit(new Event { Kind = Kind.Transferred, Transfer = t, Flag = problem == "", Text = problem });
+            });
+        }
 
         public void SetLine(int baud, string format)
         {

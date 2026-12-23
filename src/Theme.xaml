@@ -49,6 +49,19 @@
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderBrush" Value="Transparent"/>
   </Style>
+  <Style TargetType="ProgressBar">
+    <Setter Property="Height" Value="8"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid>
+            <Border x:Name="PART_Track" CornerRadius="4" Background="{DynamicResource Line}"/>
+            <Border x:Name="PART_Indicator" CornerRadius="4" Background="{DynamicResource Blue}" HorizontalAlignment="Left"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style TargetType="ToolTip">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Template">

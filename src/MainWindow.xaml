@@ -20,14 +20,13 @@
     <ComboBox x:Name="StopBitsBox" Grid.Row="1" Grid.Column="6" Width="50" Margin="0,0,12,0" HorizontalAlignment="Left" AutomationProperties.Name="Stop bits"/>
     <Button x:Name="ConnectButton" Grid.Row="1" Grid.Column="7" Width="104" Padding="0" Style="{DynamicResource Main}" Content="Connect"/>
     <StackPanel Grid.Row="1" Grid.Column="8" Orientation="Horizontal" Margin="6,0,0,0">
-      <Button x:Name="SideButton" Style="{DynamicResource Icon}" Content="&#xE90D;"/>
       <Button x:Name="ThemeButton" Style="{DynamicResource Icon}"/>
       <Button x:Name="AboutButton" Style="{DynamicResource Icon}" Content="&#xE946;" ToolTip="About" AutomationProperties.Name="About"/>
     </StackPanel>
   </Grid>
 
   <Grid x:Name="Body" Grid.Row="1">
-    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition x:Name="SideColumn" Width="320"/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition x:Name="SideColumn" Width="320"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <GridSplitter x:Name="Splitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" Focusable="False"/>
 
     <Grid x:Name="MainPart">
@@ -69,6 +68,7 @@
 
     <Border x:Name="Side" Grid.Column="2" CornerRadius="8" BorderThickness="1" Padding="11,8,11,10" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}">
       <Grid>
+      <Grid x:Name="SequencePanel">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel>
           <TextBlock Text="Command sequence" FontWeight="SemiBold"/>
@@ -103,6 +103,45 @@
           </Grid>
         </StackPanel>
       </Grid>
+      <DockPanel x:Name="FilePanel" Visibility="Collapsed" AllowDrop="True" Background="Transparent">
+        <TextBlock DockPanel.Dock="Top" Text="File transfer" FontWeight="SemiBold"/>
+        <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Caption}" Text="New: not yet tested with a real device." Margin="0,1,0,6"/>
+        <Button x:Name="TransferButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" Style="{DynamicResource Main}" Content="Send file"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Button x:Name="SendTab" Padding="0" Margin="0,0,3,0" Content="Send"/>
+              <Button x:Name="ReceiveTab" Padding="0" Grid.Column="1" Margin="3,0,0,0" Content="Receive"/>
+            </Grid>
+            <TextBlock x:Name="FileCaption" Style="{DynamicResource Caption}" Text="File"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <TextBox x:Name="FileBox" AutomationProperties.Name="File"/>
+              <Button x:Name="BrowseButton" Grid.Column="1" Margin="6,0,0,0" Content="Browse"/>
+            </Grid>
+            <TextBlock x:Name="FileInfoText" Style="{DynamicResource Caption}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+            <TextBlock Style="{DynamicResource Caption}" Text="Protocol"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+              <ComboBox x:Name="ProtocolBox" Width="150" AutomationProperties.Name="Protocol"/>
+              <CheckBox x:Name="OneK" Content="1K" IsChecked="True" Margin="12,0,0,0" ToolTip="Blocks of 1024 bytes instead of 128. Faster, but the device must support it."/>
+            </StackPanel>
+            <TextBlock Style="{DynamicResource Caption}" Text="Send this command first (optional)"/>
+            <TextBox x:Name="FirstBox" FontFamily="Consolas" Margin="0,0,0,10" AutomationProperties.Name="Command to send first"/>
+            <ProgressBar x:Name="Progress" Maximum="100" Visibility="Collapsed" AutomationProperties.Name="Progress"/>
+            <TextBlock x:Name="ProgressText" Style="{DynamicResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Column="3" Margin="8,0,0,0" CornerRadius="8" BorderThickness="1" Padding="3" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}">
+      <StackPanel x:Name="Rail">
+        <Button x:Name="SideButton" Style="{DynamicResource Icon}" Margin="0,0,0,4"/>
+        <Button x:Name="SequenceTab" Style="{DynamicResource Icon}" Margin="0,0,0,4" Content="&#xE8FD;" ToolTip="Command sequence" AutomationProperties.Name="Command sequence"/>
+        <Button x:Name="FileTab" Style="{DynamicResource Icon}" Margin="0" Content="&#xE8CB;" ToolTip="File transfer" AutomationProperties.Name="File transfer"/>
+      </StackPanel>
     </Border>
   </Grid>
 

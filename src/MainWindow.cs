@@ -267,17 +267,23 @@ namespace SastryLabs
         int at;
         string draft = "";
         Job job;
+        Transfer transfer;
+        bool receiving;
+        string sendPath = "";
+        public string ReceiveFolder;
         Row nextRow;
         double sideWidth = 320;
 
 #pragma warning disable 649              // filled by FindControls: each has the name of a control in MainWindow.xaml
-        internal ComboBox PortBox, BaudBox, DataBox, ParityBox, StopBitsBox, EndingBox;
-        internal Button ConnectButton, RefreshButton, SendButton, StartButton, NextButton, SideButton, ThemeButton;
-        internal CheckBox AutoRefresh, SendHex, ShowTime, ShowSent, ShowCrLf, ShowHex, AutoScroll, Reconnect, Dtr, Rts, AutoLogBox, AutoSend, RepeatOn, WaitOn;
-        internal TextBox CommandBox, RepeatBox, WaitBox, TimeoutBox, StopBox;
-        internal TextBlock StatusText, CountText;
+        internal ComboBox PortBox, BaudBox, DataBox, ParityBox, StopBitsBox, EndingBox, ProtocolBox;
+        internal Button ConnectButton, RefreshButton, SendButton, StartButton, NextButton, SideButton, ThemeButton, SequenceTab, FileTab, SendTab, ReceiveTab, BrowseButton, TransferButton;
+        internal CheckBox AutoRefresh, SendHex, ShowTime, ShowSent, ShowCrLf, ShowHex, AutoScroll, Reconnect, Dtr, Rts, AutoLogBox, AutoSend, RepeatOn, WaitOn, OneK;
+        internal TextBox CommandBox, RepeatBox, WaitBox, TimeoutBox, StopBox, FileBox, FirstBox;
+        internal TextBlock StatusText, CountText, FileCaption, FileInfoText, ProgressText;
+        internal ProgressBar Progress;
+        internal DockPanel FilePanel;
         internal StackPanel RowList;
-        internal Grid Body;
+        internal Grid Body, SequencePanel;
         internal Border Side;
 #pragma warning restore 649
         ColumnDefinition sideColumn;
@@ -293,7 +299,7 @@ namespace SastryLabs
             Settings = Settings.Load(folder);
             LogFolderPath = Settings.LogFolder != "" ? Settings.LogFolder : Path.Combine(folder, "logs");
             Look.Prepare(this, Core.Name);
-            Width = 1100; Height = 700; MinWidth = 800; MinHeight = 500;
+            Width = 1140; Height = 700; MinWidth = 840; MinHeight = 500;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Content = XamlReader.Parse(Core.Resource("MainWindow.xaml"));
             FindControls();
@@ -304,6 +310,9 @@ namespace SastryLabs
             else for (int i = 0; i < 5; i++) AddRow(new Step());
             ShowState();
             ShowSequence();
+            ReceiveFolder = Path.Combine(folder, "received");
+            SetDirection(false);
+            ShowSide();
             new Thread(ScanLoop) { IsBackground = true, Name = "COM port list" }.Start();
             timer.Interval = TimeSpan.FromMilliseconds(15);
             timer.Tick += (s, e) => Tick();
@@ -361,7 +370,6 @@ namespace SastryLabs
             clear.Click += (s, e) => Clear();
             menu.Items.Add(clear);
             View.ContextMenu = menu;
-            Hint(SideButton, "Hide command sequence");
             // logs
             Get<Button>("SaveLog").Click += (s, e) => SaveLog();
             Get<Button>("ClearButton").Click += (s, e) => Clear();
@@ -386,6 +394,28 @@ namespace SastryLabs
             AutoSend.Click += (s, e) => ShowSequence();
             StartButton.Click += (s, e) => StartClick();
             NextButton.Click += (s, e) => SendNext();
+            // side bar and file transfer
+            SequenceTab.Click += (s, e) => PickPanel(SequencePanel);
+            FileTab.Click += (s, e) => PickPanel(FilePanel);
+            SendTab.Click += (s, e) => SetDirection(false);
+            ReceiveTab.Click += (s, e) => SetDirection(true);
+            BrowseButton.Click += (s, e) => BrowseClick();
+            FileBox.TextChanged += (s, e) => FileChanged();
+            ProtocolBox.SelectionChanged += (s, e) => ProtocolChanged();
+            TransferButton.Click += (s, e) => TransferClick();
+            FilePanel.PreviewDragOver += (s, e) =>
+            {
+                e.Effects = transfer == null && Dropped(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            FilePanel.PreviewDrop += (s, e) =>
+            {
+                string file = Dropped(e);
+                e.Handled = true;
+                if (file == null || transfer != null) return;
+                SetDirection(false);
+                FileBox.Text = file;
+            };
         }
 
         // ---- look
@@ -414,15 +444,47 @@ namespace SastryLabs
             Side.Visibility = splitter.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
             Body.ColumnDefinitions[1].Width = new GridLength(hide ? 0 : 8);
             sideColumn.Width = new GridLength(hide ? 0 : sideWidth);
-            Hint(SideButton, hide ? "Show command sequence" : "Hide command sequence");
+            ShowSide();
             FitSide();
+        }
+
+        /// <summary>The icons at the right: opens a panel, or hides it if it is already open.</summary>
+        void PickPanel(FrameworkElement panel)
+        {
+            bool open = Side.Visibility == Visibility.Visible;
+            if (open && panel.Visibility == Visibility.Visible) { ToggleSide(); return; }
+            SequencePanel.Visibility = panel == SequencePanel ? Visibility.Visible : Visibility.Collapsed;
+            FilePanel.Visibility = panel == FilePanel ? Visibility.Visible : Visibility.Collapsed;
+            if (open) ShowSide();
+            else ToggleSide();
+        }
+
+        void ShowSide()
+        {
+            bool open = Side.Visibility == Visibility.Visible;
+            SideButton.Content = open ? "\uE76C" : "\uE76B";       // to the right, to the left
+            Hint(SideButton, open ? "Hide the panel" : "Show the panel");
+            Mark(SequenceTab, open && SequencePanel.Visibility == Visibility.Visible);
+            Mark(FileTab, open && FilePanel.Visibility == Visibility.Visible);
+        }
+
+        static void Mark(Button b, bool chosen)
+        {
+            if (chosen)
+            {
+                b.SetResourceReference(BackgroundProperty, "Hover");
+                b.SetResourceReference(ForegroundProperty, "Tx");
+                b.SetResourceReference(BorderBrushProperty, "Tx");
+            }
+            else { b.ClearValue(BackgroundProperty); b.ClearValue(ForegroundProperty); b.ClearValue(BorderBrushProperty); }
+            AutomationProperties.SetItemStatus(b, chosen ? "selected" : "");
         }
 
         /// <summary>Keeps both parts usable when the window shrinks or the divider is dragged.</summary>
         void FitSide()
         {
             if (Side.Visibility != Visibility.Visible) { sideColumn.MinWidth = 0; sideColumn.MaxWidth = double.PositiveInfinity; return; }
-            double most = Math.Max(300, Body.ActualWidth - 8 - 420);
+            double most = Math.Max(300, Body.ActualWidth - 8 - 46 - 420);
             sideColumn.MinWidth = 300;
             sideColumn.MaxWidth = most;
         }
@@ -545,6 +607,7 @@ namespace SastryLabs
             ConnectButton.Content = State == State.Off ? "Connect" : State == State.On ? "Disconnect" : State == State.Closing ? "Closing..." : "Cancel";
             ConnectButton.IsEnabled = State != State.Closing;
             PortBox.IsEnabled = State == State.Off;
+            foreach (ComboBox c in new[] { BaudBox, DataBox, ParityBox, StopBitsBox }) c.IsEnabled = transfer == null;
             if (State == State.Off) Status("Not connected");
             else if (State == State.Opening) Status("Opening " + port + "...");
             else if (State == State.On) Status("Connected to " + port + ", " + usedLine.Item1 + " " + usedLine.Item2, "Good");
@@ -606,7 +669,14 @@ namespace SastryLabs
                 case Kind.Failed:
                     failure = e.Text;
                     break;
+                case Kind.Progress:
+                    if (e.Transfer == transfer) ShowProgress();
+                    break;
+                case Kind.Transferred:
+                    if (e.Transfer == transfer) TransferEnded(e.Flag, e.Text, e.Time, done);
+                    break;
                 case Kind.Lost:
+                    if (transfer != null) TransferEnded(false, "the port was disconnected", e.Time, done);
                     StopSequence("Sequence stopped: the port was disconnected");
                     if (Link.Reconnect && State != State.Closing) SetState(State.Waiting);
                     else failure = port + " was disconnected";
@@ -614,6 +684,7 @@ namespace SastryLabs
                     break;
                 case Kind.Closed:
                     bool wasOpen = (State == State.On || State == State.Closing) && failure == "";
+                    if (transfer != null) TransferEnded(false, "the port was closed", e.Time, done);
                     Link = null;
                     StopSequence("");
                     SetState(State.Off);
@@ -800,6 +871,7 @@ namespace SastryLabs
         public bool Send(string text)
         {
             if (State != State.On) { Status("Connect to a COM port first", "Bad"); return false; }
+            if (transfer != null) { Status("Wait until the file transfer has finished, or cancel it", "Bad"); return false; }
             try
             {
                 Link.Write(Core.Encode(text, (string)EndingBox.SelectedItem, On(SendHex)), On(SendHex));
@@ -930,6 +1002,7 @@ namespace SastryLabs
         {
             if (job != null) { StopSequence("Sequence stopped"); return; }
             if (State != State.On) { Status("Connect to a COM port first", "Bad"); return; }
+            if (transfer != null) { Status("Wait until the file transfer has finished, or cancel it", "Bad"); return; }
             var j = new Job();
             try
             {
@@ -1020,6 +1093,161 @@ namespace SastryLabs
             nextRow = rows[(i + 1) % rows.Count];
             nextRow.Mark(true);
             Status("Sent line " + (i + 1) + " of " + rows.Count + (i + 1 == rows.Count ? ". Next: the first line again" : ""), "Good");
+        }
+
+        // ---- file transfer
+        static string Dropped(DragEventArgs e)
+        {
+            var files = e.Data.GetDataPresent(DataFormats.FileDrop) ? e.Data.GetData(DataFormats.FileDrop) as string[] : null;
+            return files != null && files.Length == 1 && File.Exists(files[0]) ? files[0] : null;
+        }
+
+        static string Bytes(long n) { return n.ToString("N0", CultureInfo.InvariantCulture) + " bytes"; }
+
+        void SetDirection(bool receive)
+        {
+            int keep = Math.Max(0, ProtocolBox.SelectedIndex);
+            receiving = receive;
+            Mark(SendTab, !receive);
+            Mark(ReceiveTab, receive);
+            FileCaption.Text = receive ? "Save in this folder" : "File";
+            AutomationProperties.SetName(FileBox, FileCaption.Text);
+            FileBox.Tag = receive ? "" : "Browse, or drop a file here";
+            FileBox.Text = receive ? ReceiveFolder : sendPath;
+            ProtocolBox.Items.Clear();
+            ProtocolBox.Items.Add("XMODEM");
+            ProtocolBox.Items.Add("YMODEM");
+            if (!receive) ProtocolBox.Items.Add("None (raw bytes)");
+            ProtocolBox.SelectedIndex = keep < ProtocolBox.Items.Count ? keep : 0;
+            Progress.Visibility = Visibility.Collapsed;
+            ProgressText.Text = "";
+            FileChanged();
+            ProtocolChanged();
+            ShowTransfer();
+        }
+
+        void FileChanged()
+        {
+            string s = FileBox.Text.Trim().Trim('"');
+            FileBox.ToolTip = s == "" ? null : s;
+            if (receiving) { ReceiveFolder = s; FileInfoText.Text = "Existing files are never overwritten."; return; }
+            sendPath = s;
+            try { FileInfoText.Text = s == "" ? "" : File.Exists(s) ? Path.GetFileName(s) + ", " + Bytes(new FileInfo(s).Length) : "This file does not exist"; }
+            catch (Exception e)
+            {
+                if (!Core.IsFileError(e)) throw;
+                FileInfoText.Text = e.Message;
+            }
+        }
+
+        void ProtocolChanged()
+        {
+            OneK.Visibility = !receiving && ProtocolBox.SelectedIndex != 2 ? Visibility.Visible : Visibility.Hidden;    // a receiver takes both sizes
+        }
+
+        void BrowseClick()
+        {
+            if (receiving)
+            {
+                string folder = FolderPicker.Show(this, "Folder for received files", Directory.Exists(ReceiveFolder) ? ReceiveFolder : Folder);
+                if (folder != null) FileBox.Text = folder;
+                return;
+            }
+            var d = new OpenFileDialog { Title = "File to send", Filter = "All files|*.*" };
+            if (d.ShowDialog(this) == true) FileBox.Text = d.FileName;
+        }
+
+        public bool Transferring { get { return transfer != null; } }
+
+        public void TransferClick()
+        {
+            if (transfer != null) { transfer.Cancel = true; return; }
+            if (State != State.On) { Status("Connect to a COM port first", "Bad"); return; }
+            if (job != null) { Status("Stop the command sequence first", "Bad"); return; }
+            var t = new Transfer { Protocol = (Protocol)ProtocolBox.SelectedIndex, OneK = On(OneK), Receive = receiving, Path = receiving ? ReceiveFolder : sendPath };
+            if (t.Protocol != Protocol.Raw && usedLine.Item2[0] != '8') { Status("A file transfer needs 8 data bits", "Bad"); return; }
+            byte[] first = null;
+            try
+            {
+                if (receiving) { if (t.Path == "" || !Path.IsPathRooted(t.Path)) throw new FormatException("Choose a folder for the received files"); }
+                else if (t.Path == "") throw new FormatException("Choose a file to send");
+                else if (!File.Exists(t.Path)) throw new FormatException("The file does not exist: " + t.Path);
+                if (FirstBox.Text != "") first = Core.Encode(FirstBox.Text, (string)EndingBox.SelectedItem, On(SendHex));
+            }
+            catch (Exception e)
+            {
+                if (!(e is FormatException) && !Core.IsFileError(e)) throw;
+                Status(e.Message, "Bad");
+                return;
+            }
+            transfer = t;
+            Progress.Value = 0;
+            Progress.Visibility = Visibility.Visible;
+            ShowTransfer();
+            ShowProgress();
+            Link.Start(t, first, On(SendHex));
+        }
+
+        void ShowTransfer()
+        {
+            bool idle = transfer == null;
+            TransferButton.Content = !idle ? "Cancel" : receiving ? "Receive file" : "Send file";
+            foreach (Control c in new Control[] { SendTab, ReceiveTab, FileBox, BrowseButton, ProtocolBox, OneK, FirstBox, BaudBox, DataBox, ParityBox, StopBitsBox }) c.IsEnabled = idle;
+        }
+
+        static string Speed(Transfer t)
+        {
+            double s = t.Clock.Elapsed.TotalSeconds;
+            return s <= 0 ? "" : (t.Done / 1000.0 / s).ToString("0.0", CultureInfo.InvariantCulture) + " kB/s";
+        }
+
+        static string ProtocolName(Transfer t) { return t.Protocol == Protocol.Raw ? "raw" : (t.Protocol == Protocol.Ymodem ? "YMODEM" : "XMODEM") + (t.OneK && !t.Receive ? " 1K" : ""); }
+
+        void ShowProgress()
+        {
+            Transfer t = transfer;
+            string what = (receiving ? "Receiving " : "Sending ") + (t.Name == "" ? receiving ? "a file" : Path.GetFileName(t.Path) : t.Name);
+            if (!t.Clock.IsRunning)
+            {
+                ProgressText.Text = "Waiting for the device...";
+                Status(what + ": waiting for the device", "Good");
+                return;
+            }
+            string part = Bytes(t.Done);
+            if (t.Total > 0)
+            {
+                int percent = (int)(100 * Math.Min(t.Done, t.Total) / t.Total);
+                Progress.Value = percent;
+                part = percent + " %, " + t.Done.ToString("N0", CultureInfo.InvariantCulture) + " of " + Bytes(t.Total);
+                Status(what + ": " + percent + " %", "Good");
+            }
+            else Status(what + ": " + part, "Good");
+            string left = "";
+            if (t.Total > 0 && t.Done > 0) left = ", " + Math.Ceiling(t.Clock.Elapsed.TotalSeconds * (t.Total - t.Done) / t.Done).ToString("0", CultureInfo.InvariantCulture) + " s left";
+            ProgressText.Text = part + "\nBlock " + t.Blocks + ", " + Speed(t) + left + "\nRepeated: " + t.Repeats;
+        }
+
+        void TransferEnded(bool ok, string problem, DateTime time, List<Line> done)
+        {
+            Transfer t = transfer;
+            transfer = null;
+            ShowTransfer();
+            string name = t.Name == "" ? receiving ? "file" : Path.GetFileName(t.Path) : t.Name, result;
+            if (ok)
+            {
+                Progress.Value = 100;
+                result = (receiving ? "Received " + (t.Saved.Count == 1 ? Path.GetFileName(t.Saved[0]) : t.Saved.Count + " files") : "Sent " + name)
+                    + (t.Saved.Count > 1 ? "" : ", " + Bytes(t.Done) + " in " + t.Clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s")
+                    + ", " + ProtocolName(t) + (t.Repeats > 0 ? ", repeated blocks: " + t.Repeats : "");
+            }
+            else
+            {
+                Progress.Visibility = Visibility.Collapsed;
+                result = (receiving ? "Not received: " : "Not sent: ") + name + ". " + problem;
+            }
+            ProgressText.Text = result;
+            Status(result, ok ? "Good" : "Bad");
+            Info(result, time, done);
         }
 
         // ---- end

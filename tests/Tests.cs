@@ -61,7 +61,7 @@ namespace SastryLabs
         public void Close() { IsOpen = false; }
     }
 
-    static class Tests
+    static partial class Tests
     {
         static string folder;
 
@@ -283,6 +283,7 @@ namespace SastryLabs
 
         // ---- the port thread
         static Modem modem;
+        static Cable cable;             // instead of the modem, for the file transfer
 
         static Link Start(ConcurrentQueue<Event> q, bool reconnect = false)
         {
@@ -383,7 +384,7 @@ namespace SastryLabs
             ports = ports ?? new List<PortInfo>();
             ports.Clear();
             ports.Add(Com3); ports.Add(Com7);
-            window = new MainWindow(folder, () => modem, () => new List<PortInfo>(ports)) { WindowStartupLocation = WindowStartupLocation.Manual,
+            window = new MainWindow(folder, () => (IPort)cable ?? modem, () => new List<PortInfo>(ports)) { WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = -5000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             Until(() => window.PortBox.Items.Count == 2);
@@ -870,7 +871,7 @@ namespace SastryLabs
             Fill("1000", "AT", "AT+CSQ", "AT+CREG?", "AT+CGATT=1", "AT+CIFSR");
             foreach (string c in new[] { "ATI", "AT+CSQ", "AT" }) { Type(c); Pause(60); }
             var got = new List<Size>();
-            foreach (var size in new[] { new Size(1100, 700), new Size(800, 500), new Size(900, 600), new Size(1700, 950), new Size(2560, 1400), new Size(800, 1000), new Size(1600, 500) })
+            foreach (var size in new[] { new Size(1140, 700), new Size(840, 500), new Size(900, 600), new Size(1700, 950), new Size(2560, 1400), new Size(840, 1000), new Size(1600, 500) })
             {
                 window.Width = size.Width; window.Height = size.Height;
                 Pause(80);
@@ -879,9 +880,9 @@ namespace SastryLabs
                 Shoot(window, "dark_" + size.Width + "x" + size.Height);
             }
             True(got[1].Height > 120 && got[3].Width > got[0].Width + 500 && got[3].Height > got[0].Height + 200, string.Join("; ", got));
-            window.Width = 1100; window.Height = 700;
+            window.Width = 1140; window.Height = 700;
             Click(window.ThemeButton);
-            Shoot(window, "light_1100x700");
+            Shoot(window, "light_1140x700");
             Pause(50);
             double before = window.View.ActualWidth;
             Click(window.SideButton);
@@ -894,7 +895,7 @@ namespace SastryLabs
             window.Body.ColumnDefinitions[2].Width = new GridLength(600);       // divider dragged, then the window shrinks
             Pause(50);
             True(window.Side.ActualWidth > 500);
-            window.Width = 800;
+            window.Width = 840;
             Pause(50);
             CheckLayout("dragged, small");
         }

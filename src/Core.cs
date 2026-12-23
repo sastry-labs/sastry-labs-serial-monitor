@@ -14,9 +14,9 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyProduct("Sastry Labs Serial Monitor")]
 [assembly: AssemblyCompany("Sastry Labs")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Sastry Labs, MIT License")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
-[assembly: AssemblyInformationalVersion("1.0.2")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace SastryLabs
@@ -84,7 +84,7 @@ namespace SastryLabs
     static class Core
     {
         public const string Name = "Sastry Labs Serial Monitor";
-        public const string Version = "1.0.2";
+        public const string Version = "1.1.0";
         public const string Website = "https://sastry-labs.github.io/";
         public const string Source = "https://github.com/sastry-labs/sastry-labs-serial-monitor";
         public static readonly string[] Bauds = { "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600" };
