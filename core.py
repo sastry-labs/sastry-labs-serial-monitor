@@ -359,12 +359,12 @@ LICENSE_POINTS = [
     ("One condition", "Keep the copyright notice and the license text below with every copy or substantial part of it."),
     ("No warranty", "The software is provided \"as is\". Sastry Labs is not liable for any damage or loss of data from its use."),
     ("Other software inside", "It is built with Python, Tcl/Tk, pySerial, CustomTkinter, darkdetect, packaging, PyInstaller and the "
-                              "Roboto font, which have their own licenses."),
+                              "Roboto font. Their licenses are at the end of this text."),
 ]
 
 
-def license_text():
-    return resource("LICENSE").read_text("utf-8")
+def license_text(name="LICENSE"):
+    return resource(name).read_text("utf-8").strip()
 
 
 def resource(name):

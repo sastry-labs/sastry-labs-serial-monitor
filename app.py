@@ -145,7 +145,8 @@ class License(ctk.CTkToplevel):
         t.insert("end", f"{NAME} {VERSION}\n", "title")
         for i, (head, body) in enumerate(core.LICENSE_POINTS, 1):
             t.insert("end", f"{i})  {head}\n", "head", body + "\n", "body")
-        t.insert("end", "\nLicense text\n", "head", core.license_text().strip(), "body")
+        t.insert("end", "\nLicense text\n", "head", core.license_text() + "\n", "body")
+        t.insert("end", "\n" + core.license_text("THIRD_PARTY_LICENSES.txt"), "body")
         t.configure(state="disabled")
 
         self.hide = check(self, "Don't show again", app.settings["hide_license"])

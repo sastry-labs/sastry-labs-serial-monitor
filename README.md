@@ -62,4 +62,4 @@ The tests use a pretend modem, so no hardware is needed:
 
 [MIT](LICENSE): free to use, change and share, also commercially, as long as the copyright notice and license text stay with it. The program shows this at the start until you tick **Don't show again**; the **License** button opens it later.
 
-Built with [pySerial](https://github.com/pyserial/pyserial), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [darkdetect](https://github.com/albertosottile/darkdetect) and [PyInstaller](https://pyinstaller.org), which have their own licenses.
+Built with [pySerial](https://github.com/pyserial/pyserial), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [darkdetect](https://github.com/albertosottile/darkdetect) and [PyInstaller](https://pyinstaller.org). The license texts of everything inside the `.exe` are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) and in the license window.

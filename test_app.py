@@ -302,7 +302,9 @@ class Window(unittest.TestCase):
         self.until(lambda: a.license)
         self.pause(0.5)
         text = a.license.text.get("1.0", "end")
-        for part in (core.VERSION, "Free to use", "Copyright (c) 2026 Sastry Labs", 'WITHOUT WARRANTY OF ANY KIND'):
+        for part in (core.VERSION, "Free to use", "Copyright (c) 2026 Sastry Labs", 'WITHOUT WARRANTY OF ANY KIND',
+                     "Chris Liechti", "Tom Schimansky", "Alberto Sottile", "Google Inc.", "OpenSSL", "Meta Platforms",
+                     "Regents of the University", "PYTHON SOFTWARE FOUNDATION", "Bootloader Exception"):
             self.assertIn(part, text)
         self.shoot("license_dark", a.license)
         a.license.close()                   # not ticked: comes back
