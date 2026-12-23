@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+build/
+dist/
+*.spec
+logs/
+Sastry_Labs_Serial_Monitor_settings.json*

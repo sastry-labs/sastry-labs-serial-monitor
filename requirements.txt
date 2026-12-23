@@ -1,0 +1,4 @@
+pyserial==3.5
+customtkinter==5.2.2
+pyinstaller==6.22.3    # only to build the .exe
+pillow==13.0.0          # only for the icon and test screenshots
