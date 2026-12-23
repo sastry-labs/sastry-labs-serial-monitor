@@ -22,7 +22,8 @@ namespace SastryLabs
     /// <summary>A serial port. The tests replace it with a pretend modem.</summary>
     interface IPort
     {
-        void Open(string name, int baud, string format, bool dtr, bool rts);
+        /// <summary>With keep, what has already arrived stays: a restarted device talks at once.</summary>
+        void Open(string name, int baud, string format, bool dtr, bool rts, bool keep);
         /// <summary>What has arrived. Waits up to 10 ms if there is nothing, then returns an empty array.</summary>
         byte[] Read();
         /// <summary>Throws TimeoutException if the device does not take the data.</summary>
@@ -38,7 +39,7 @@ namespace SastryLabs
         bool dtr, rts;
         readonly byte[] buffer = new byte[4096];
 
-        public void Open(string name, int baud, string format, bool dtr, bool rts)
+        public void Open(string name, int baud, string format, bool dtr, bool rts, bool keep)
         {
             this.dtr = dtr; this.rts = rts;
             handle = CreateFile(@"\\.\" + name, 0xC0000000, 0, IntPtr.Zero, 3, 0, IntPtr.Zero);
@@ -53,7 +54,7 @@ namespace SastryLabs
             {
                 SetupComm(handle, 65536, 4096);
                 SetLine(baud, format);
-                PurgeComm(handle, 15);
+                if (!keep) PurgeComm(handle, 15);
             }
             catch { Close(); throw; }
         }
@@ -169,7 +170,7 @@ namespace SastryLabs
         public const int Chunk = 512;
         public readonly string Port;
         public volatile bool Reconnect;
-        public int Retry = 500;
+        public int Retry = 25;        // ms; short, to catch the first messages of a restarted device
         public int Baud { get; private set; }
         public string Format { get; private set; }
 
@@ -208,7 +209,12 @@ namespace SastryLabs
         }
 
         // ---- the thread
-        void Emit(Event e) { e.Link = this; events.Enqueue(e); }
+        void Emit(Event e)
+        {
+            e.Link = this;
+            if (e.Time == default(DateTime)) e.Time = DateTime.Now;
+            events.Enqueue(e);
+        }
         bool Closing { get { return closing.WaitOne(0); } }
 
         void Run()
@@ -223,7 +229,7 @@ namespace SastryLabs
                     {
                         int baud; string format; bool d, r;
                         lock (gate) { baud = Baud; format = Format; d = dtr; r = rts; }
-                        port.Open(Port, baud, format, d, r);
+                        port.Open(Port, baud, format, d, r, again);
                     }
                     catch (IOException e)
                     {

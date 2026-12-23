@@ -26,11 +26,13 @@ namespace SastryLabs
         public readonly MemoryStream Written = new MemoryStream();
         readonly ConcurrentQueue<byte[]> buffer = new ConcurrentQueue<byte[]>();
 
-        public void Open(string name, int baud, string format, bool dtr, bool rts)
+        public bool Kept;
+        public void Open(string name, int baud, string format, bool dtr, bool rts, bool keep)
         {
             if (!Present) throw new PortError("The port was not found. Is the device plugged in?");
             Settings = baud + " " + format + " " + dtr + " " + rts;
             IsOpen = true;
+            Kept = keep;
         }
         public byte[] Read()
         {
@@ -274,7 +276,7 @@ namespace SastryLabs
 
         public static void Real_port_that_does_not_exist()
         {
-            try { new WindowsPort().Open("COM255", 9600, "8N1", true, true); }
+            try { new WindowsPort().Open("COM255", 9600, "8N1", true, true, false); }
             catch (PortError e) { True(e.Message.Contains("not found"), e.Message); return; }
             True(false, "COM255 opened");
         }
@@ -332,12 +334,18 @@ namespace SastryLabs
             var q = new ConcurrentQueue<Event>();
             Link link = Start(q, true);
             Next(q, Kind.Open);
+            Same(false, modem.Kept);
             modem.Present = false;
             Next(q, Kind.Lost);
             link.Write(B("old"), false);
             Thread.Sleep(80);
+            modem.Feed("hello");                    // the device talks before the port is open
             modem.Present = true;
-            Same(true, Next(q, Kind.Open).Flag);
+            Event back = Next(q, Kind.Open), first = Next(q, Kind.Rx);
+            Same(true, back.Flag);
+            Same(true, modem.Kept);
+            Same("hello", Encoding.ASCII.GetString(first.Data));
+            True(back.Time > default(DateTime) && back.Time <= first.Time);
             link.Write(B("new"), false);
             Next(q, Kind.Tx);
             Same("new", modem.Sent);
@@ -523,13 +531,22 @@ namespace SastryLabs
             window.ConnectClick();
             Until(() => window.State == State.Off && Status.Contains("not found"));
             modem.Present = true;
-            Click(window.Reconnect);
+            Same(true, window.Reconnect.IsChecked);         // on from the start
             Online();
             modem.Present = false;
             Until(() => window.State == State.Waiting);
             modem.Present = true;
             Until(() => window.State == State.On);
             True(Screen.Contains("COM7 reconnected"));
+            modem.Present = false;                          // Cancel while waiting: it stays closed
+            Until(() => window.State == State.Waiting);
+            Click(window.ConnectButton);
+            Until(() => window.State == State.Off);
+            modem.Present = true;
+            Pause(400);
+            Same(State.Off, window.State);
+            Same(false, modem.IsOpen);
+            Online();
             Click(window.Reconnect);
             modem.Present = false;
             Until(() => window.State == State.Off);
@@ -741,8 +758,12 @@ namespace SastryLabs
             Pause(100);
             True(window.Running);
             modem.Present = false;
-            Until(() => window.State == State.Off);
+            Until(() => window.State == State.Waiting);
             True(!window.Running);
+            modem.Present = true;
+            Until(() => window.State == State.On);
+            Pause(100);
+            True(!window.Running);                  // the port comes back, the sequence does not go on by itself
         }
 
         public static void Sequence_one_by_one()

@@ -8,7 +8,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 
 ## Download
 
-**[Sastry_Labs_Serial_Monitor.exe](https://github.com/sastry-labs/sastry-labs-serial-monitor/raw/main/release/Sastry_Labs_Serial_Monitor.exe)** (version 1.0.1, about 130 KB)
+**[Sastry_Labs_Serial_Monitor.exe](https://github.com/sastry-labs/sastry-labs-serial-monitor/raw/main/release/Sastry_Labs_Serial_Monitor.exe)** (version 1.0.2, about 130 KB)
 
 ## Features
 
@@ -20,7 +20,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 - **Show CR/LF** makes hidden characters visible, and **Hex view** shows every byte.
 - **Logs**: save everything on the screen, or tick **Auto log to file** for a new file at each connection, such as `COM7_23-12-2026_14-32-07.log`. Logs use the same view options as the screen.
 - **Command sequence**: a list of commands, each with its own delay. Send them all, repeat them, or step through them one by one. It can wait for a reply such as `OK`, and stop on `ERROR`.
-- **Reconnect** after the device is unplugged or reset.
+- **Reconnects** by itself after the device is unplugged or reset. Only to the port you connected to, and only until you click Disconnect.
 - **DTR and RTS** can be turned off for boards that restart when the port opens.
 - Dark and light theme.
 
@@ -42,7 +42,7 @@ A clean serial monitor for Windows, in the spirit of the Arduino 1.x one. It is 
 8. Choose what you see. These can be changed at any time, also for lines that are already there:
    - **Timestamp**, **Show sent**, **Show CR/LF** (hidden characters) and **Hex view** (every byte).
    - **Autoscroll** jumps to the newest line. Untick it to read older ones in peace.
-   - **Reconnect** opens the port again after the device was unplugged or reset.
+   - **Reconnect** opens the port again by itself after the device was unplugged or reset. Untick it if you don't want that.
    - **DTR** and **RTS**: untick them before you connect if your board restarts when the port opens.
 9. **Save log** saves what is there now. **Auto log to file** writes a new file for each connection to the **Log folder**.
 10. Show or hide the command sequence, switch between dark and light, and open **About**.
@@ -68,7 +68,7 @@ The line ending and **Hex** at the top also apply to the sequence.
 - It needs .NET Framework 4.8, which Windows 11 and Windows 10 (version 1903 or later) already have. If it is missing, the app says so and offers to open Microsoft's download page.
 - Your USB adapter still needs its own driver (CH340, CP210x, FTDI and so on).
 - Windows may warn about an unknown publisher at the first start, because the file is not signed.
-- "The port is in use by another program": close the other serial monitor first. Only one program can use a port.
+- "The port is in use by another program": close the other serial monitor first. Only one program can use a port. For the same reason, click **Disconnect** before you upload a program through the same COM port (Arduino, ESP32), and **Connect** afterwards.
 - DTR and RTS are on by default, as in the Arduino IDE. Some USB boards send nothing without DTR.
 - Settings and logs are kept next to the `.exe`. If that folder is write-protected, they go to `%APPDATA%\Sastry Labs Serial Monitor`.
 

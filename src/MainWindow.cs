@@ -588,10 +588,10 @@ namespace SastryLabs
             if (job != null && job.Clock.ElapsedMilliseconds >= job.Due) SequenceDue();
         }
 
-        void Info(string text, List<Line> done)
+        void Info(string text, DateTime time, List<Line> done)
         {
             assembler.Flush(done);
-            done.Add(new Line(DateTime.Now, SastryLabs.Tag.Info, Encoding.UTF8.GetBytes(text)));
+            done.Add(new Line(time, SastryLabs.Tag.Info, Encoding.UTF8.GetBytes(text)));
         }
 
         void PortEvent(Event e, List<Line> done)
@@ -601,7 +601,7 @@ namespace SastryLabs
                 case Kind.Open:
                     if (State != State.Closing) SetState(State.On);
                     if (On(AutoLogBox) && autoLog == null) OpenLog();
-                    Info(port + (e.Flag ? " reconnected, " : " opened, ") + Link.Baud + " " + Link.Format, done);
+                    Info(port + (e.Flag ? " reconnected, " : " opened, ") + Link.Baud + " " + Link.Format, e.Time, done);
                     break;
                 case Kind.Failed:
                     failure = e.Text;
@@ -610,7 +610,7 @@ namespace SastryLabs
                     StopSequence("Sequence stopped: the port was disconnected");
                     if (Link.Reconnect && State != State.Closing) SetState(State.Waiting);
                     else failure = port + " was disconnected";
-                    Info(port + " was disconnected", done);
+                    Info(port + " was disconnected", e.Time, done);
                     break;
                 case Kind.Closed:
                     bool wasOpen = (State == State.On || State == State.Closing) && failure == "";
@@ -619,7 +619,7 @@ namespace SastryLabs
                     SetState(State.Off);
                     if (failure != "") Status(failure, "Bad");
                     failure = "";
-                    if (wasOpen) Info(port + " closed", done);
+                    if (wasOpen) Info(port + " closed", e.Time, done);
                     else assembler.Flush(done);
                     Show(done);
                     done.Clear();
@@ -628,11 +628,11 @@ namespace SastryLabs
                 case Kind.Unsent:
                     StopSequence("");
                     Status(e.Text, "Bad");
-                    Info(e.Text, done);
+                    Info(e.Text, e.Time, done);
                     break;
                 case Kind.Note:
                     ShowState();
-                    Info(e.Text, done);
+                    Info(e.Text, e.Time, done);
                     break;
             }
         }
