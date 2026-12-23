@@ -149,6 +149,7 @@ class App(ctk.CTk):
         else:
             for _ in range(5):
                 self.add_row()
+        self.show_sequence()
         self.show_state()
         threading.Thread(target=self.scan_loop, daemon=True).start()
         self.tick()

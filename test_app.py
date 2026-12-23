@@ -68,6 +68,7 @@ class Window(unittest.TestCase):
         self.assertEqual((a.port_menu.get(), a.baud.get(), a.format.get(), a.state_name), (SELECT, "9600", "8N1", "off"))
         a.connect_click()
         self.assertEqual(self.status(), "Select a COM port first")
+        self.assertEqual((a.start_button.cget("state"), a.next_button.cget("state")), ("normal", "disabled"))
         self.connect()
         a.baud.set("115200")
         a.line_changed()
